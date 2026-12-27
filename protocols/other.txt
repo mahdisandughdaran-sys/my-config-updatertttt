@@ -1,0 +1,5 @@
+#profile-title: base64:b3RoZXIgY29uZmlncw==
+#profile-update-interval: 8
+#support-url: https://github.com/mahdisandughdaran-sys/my-config-updatertttt
+#profile-web-page-url: https://github.com/mahdisandughdaran-sys/my-config-updatertttt
+socks5://ks8783236c597:-D3s0GRfhYcd9Z4vaBy04ina@87.83.236.186:62000

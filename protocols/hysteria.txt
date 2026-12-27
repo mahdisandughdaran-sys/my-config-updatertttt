@@ -1,0 +1,8 @@
+#profile-title: base64:aHlzdGVyaWEgY29uZmlncw==
+#profile-update-interval: 8
+#support-url: https://github.com/mahdisandughdaran-sys/my-config-updatertttt
+#profile-web-page-url: https://github.com/mahdisandughdaran-sys/my-config-updatertttt
+hysteria://dongtaiwang.com@62.210.28.175:24667?upmbps=11&downmbps=55&security=tls&sni=bing.com&insecure=1&alpn=h3#0015
+hysteria://dongtaiwang.com@137.175.82.44:20022?upmbps=11&downmbps=55&security=tls&sni=bing.com&insecure=1&alpn=h3#@HamyarVpnProxy
+hysteria://dongtaiwang.com@5.83.129.90:54177?upmbps=11&downmbps=55&security=tls&sni=apple.com&insecure=1&alpn=h3#%F0%9F%87%A9%F0%9F%87%AA_DE_%E5%BE%B7%E5%9B%BD_IPV4
+hysteria://dongtaiwang.com@62.210.124.132:24667?upmbps=11&downmbps=55&security=tls&sni=bing.com&insecure=1&alpn=h3#%5BOpenRay%5D%20%F0%9F%87%AB%F0%9F%87%B7FR-243
