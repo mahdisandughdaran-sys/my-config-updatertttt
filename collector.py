@@ -756,11 +756,12 @@ def subscription_text(lines: list[str], title: str) -> str:
 
 
 def write_decoy222() -> None:
-    """Decoy222 copy for PattNG. A failure here must not block output.txt."""
+    """PattN copies. A failure here must not block output.txt."""
     try:
         import decoy222
 
-        write_text(ROOT / "decoy222.txt", decoy222.build(OUTPUT.read_text(encoding="utf-8")))
+        written = decoy222.write_outputs(OUTPUT.read_text(encoding="utf-8"), ROOT)
+        print("decoy222 " + ", ".join(f"{name}={count}" for name, count in written))
     except Exception as exc:
         print(f"decoy222 skipped: {exc}")
 
@@ -781,6 +782,8 @@ def stage_for_actions() -> None:
             "output.txt",
             "output.b64.txt",
             "decoy222.txt",
+            "decoy222-ipv6.txt",
+            "decoy222-mtn.txt",
             "protocols",
             "mahsang",
             "report.json",
@@ -999,9 +1002,33 @@ def run_checks() -> int:
     import decoy222
     tagged = decoy222.convert_line(vless)
     assert "dialMode=Decoy222.auto.chatgpt.com" in tagged and tagged.endswith("#one%20%7C%20D222")
-    assert decoy222.convert_line("ss://abc@1.2.3.4:8388#box") == ""
+    plain_ss = decoy222.convert_line("ss://abc@1.2.3.4:8388#box")
+    assert plain_ss and "dialMode" not in plain_ss and "D222" not in plain_ss
     kcp = vless.replace("type=tcp", "type=kcp")
     assert decoy222.convert_line(kcp) == ""
+    hy = decoy222.convert_line("hysteria2://pw@example.com:443/?insecure=1#node")
+    assert "sni=example.com" in hy and "alpn=h3" in hy and "dialMode" not in hy
+    cf = (
+        "vless://11111111-1111-1111-1111-111111111111@worker.example.com:443"
+        "?encryption=none&security=tls&type=ws&path=%2Fws&sni=worker.example.com&ech=abc&fm=%7B%7D#cf"
+    )
+    variants = decoy222.expand_line(cf)
+    decoded = [unquote(row) for row in variants]
+    assert any(
+        "@188.114.99.0:443" in row
+        and "dialMode=Decoy222.auto.chatgpt.com" in row
+        and "fp=chrome" in row
+        and "fm=" not in row
+        and "ech=" not in row
+        for row in variants
+    )
+    assert any("@worker.example.com:443" in row and "dialMode=Decoy222.auto.chatgpt.com" in row for row in variants)
+    assert any("2a06:98c1:3120::7" in row and "dialMode=oob.0" in row and "fp=chrome" in row for row in variants)
+    assert any("fp=unsafe" in row and "fm=" in row and "dialMode=" not in row.split("#", 1)[0] and "cs=" in row for row in variants)
+    assert any("F&F" in row for row in decoded)
+    reality = vless.replace("type=tcp", "security=reality&pbk=abc&sid=01&sni=www.apple.com&fp=firefox&type=tcp")
+    reality_rows = decoy222.expand_line(reality)
+    assert len(reality_rows) == 1 and "188.114.99.0" not in reality_rows[0] and "fp=chrome" in reality_rows[0]
     print("checks ok")
     return 0
 
