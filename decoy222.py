@@ -14,8 +14,20 @@ import urllib.request
 OUT = "decoy222.txt"
 REPO = "https://github.com/mahdisandughdaran-sys/my-config-updatertttt"
 DECOY = "Decoy222.auto.chatgpt.com"
-SKIP_TRANSPORTS = {"kcp", "quic", "udp"}
+SKIP_TRANSPORTS = {"kcp", "mkcp", "quic", "udp"}
 QUERY_SCHEMES = {"vless", "trojan"}
+DROP_SCHEMES = {
+    "ss",
+    "shadowsocks",
+    "ssr",
+    "shadowsocksr",
+    "hysteria",
+    "hysteria2",
+    "hy2",
+    "tuic",
+    "wireguard",
+    "wg",
+}
 
 
 def fetch(url: str) -> str:
@@ -61,7 +73,7 @@ def convert_query_link(line: str) -> str:
     base, sep, fragment = line.partition("#")
     transport = query_value(base, "type").lower()
     if transport in SKIP_TRANSPORTS:
-        return line
+        return ""
     base = upsert_query(base)
     return base + "#" + tag_fragment(fragment)
 
@@ -72,12 +84,12 @@ def convert_vmess(line: str) -> str:
     try:
         obj = json.loads(b64decode_loose(body))
     except Exception:
-        return line
+        return ""
     if not isinstance(obj, dict):
-        return line
+        return ""
     net = str(obj.get("net") or "").lower()
     if net in SKIP_TRANSPORTS:
-        return line
+        return ""
     obj["dialMode"] = DECOY
     name = obj.get("ps")
     if isinstance(name, str) and "D222" not in name and "Decoy222" not in name:
@@ -94,17 +106,19 @@ def convert_vmess(line: str) -> str:
 def convert_line(line: str) -> str:
     stripped = line.strip()
     if not stripped or stripped.startswith("#"):
-        return line
+        return ""
     scheme = stripped.split("://", 1)[0].lower()
+    if scheme in DROP_SCHEMES:
+        return ""
     if scheme in QUERY_SCHEMES:
         return convert_query_link(stripped)
     if scheme == "vmess":
         return convert_vmess(stripped)
-    return line
+    return ""
 
 
 def header(original: str) -> str:
-    title = base64.b64encode("All configs | Decoy222".encode()).decode()
+    title = base64.b64encode("Decoy222 | VLESS VMess Trojan".encode()).decode()
     lines = []
     seen = set()
     for line in original.splitlines():
@@ -143,7 +157,7 @@ def build(text: str) -> str:
             head_count += 1
             continue
         break
-    body = [convert_line(row) for row in rows[head_count:]]
+    body = [converted for row in rows[head_count:] if (converted := convert_line(row))]
     parts = [header(text)]
     parts.extend(body)
     return "\n".join(parts).rstrip() + "\n"

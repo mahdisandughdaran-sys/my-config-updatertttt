@@ -999,9 +999,9 @@ def run_checks() -> int:
     import decoy222
     tagged = decoy222.convert_line(vless)
     assert "dialMode=Decoy222.auto.chatgpt.com" in tagged and tagged.endswith("#one%20%7C%20D222")
-    assert decoy222.convert_line("ss://abc@1.2.3.4:8388#box") == "ss://abc@1.2.3.4:8388#box"
+    assert decoy222.convert_line("ss://abc@1.2.3.4:8388#box") == ""
     kcp = vless.replace("type=tcp", "type=kcp")
-    assert decoy222.convert_line(kcp) == kcp
+    assert decoy222.convert_line(kcp) == ""
     print("checks ok")
     return 0
 

@@ -18,7 +18,7 @@ https://raw.githubusercontent.com/mahdisandughdaran-sys/my-config-updatertttt/ma
 https://raw.githubusercontent.com/mahdisandughdaran-sys/my-config-updatertttt/main/output.b64.txt
 ```
 
-نسخهٔ Decoy222 برای PattNG / PattN. هر ۸ ساعت همراه ساب اصلی تازه می‌شود و `output.txt` را عوض نمی‌کند. `vless` و `trojan` و `vmess` پارامتر `dialMode=Decoy222.auto.chatgpt.com` می‌گیرند. بقیهٔ پروتکل‌ها دست نمی‌خورند:
+نسخهٔ Decoy222 برای PattNG / PattN. هر ۸ ساعت همراه ساب اصلی تازه می‌شود و `output.txt` را عوض نمی‌کند. فقط `vless` و `trojan` و `vmess` قابل‌استفاده با Decoy222 می‌مانند و پارامتر `dialMode=Decoy222.auto.chatgpt.com` می‌گیرند. `ss`، `ssr`، `hysteria`، `hysteria2`، `tuic`، `wireguard` و ترنسپورت‌های `kcp` و `quic` و `udp` از همین فایل حذف شده‌اند:
 
 ```
 https://raw.githubusercontent.com/mahdisandughdaran-sys/my-config-updatertttt/main/decoy222.txt
