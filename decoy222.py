@@ -163,12 +163,9 @@ def effective_security(scheme: str, security: str) -> str:
     return security
 
 
-def tune_tls_query(pairs: list, address: str, scheme: str) -> bool:
-    """Return True when Decoy222 applies."""
+def tune_query(pairs: list, address: str, scheme: str) -> None:
+    """Write the Decoy222 fields onto every VLESS/Trojan link."""
     security = effective_security(scheme, pair_get(pairs, "security"))
-    if security not in TLS_SECURITY:
-        pair_drop(pairs, {"dialmode"})
-        return False
     if security == "tls" and pair_get(pairs, "security").strip().lower() in {"", "true"}:
         pair_set(pairs, "security", "tls")
     transport = pair_get(pairs, "type").strip().lower()
@@ -182,23 +179,19 @@ def tune_tls_query(pairs: list, address: str, scheme: str) -> bool:
             elif is_domain(address):
                 pair_set(pairs, "sni", address)
                 sni = address
-    if transport in HOST_TRANSPORTS or (
-        transport == "grpc" and is_cloudflare(address)
-    ):
+    if transport in HOST_TRANSPORTS or transport == "grpc":
         if not is_domain(host):
             if is_domain(sni):
                 pair_set(pairs, "host", sni)
             elif is_domain(address):
                 pair_set(pairs, "host", address)
-    if pair_get(pairs, "fp").strip().lower() in WEAK_FP:
-        pair_set(pairs, "fp", "chrome")
+    pair_set(pairs, "fp", "chrome")
     if transport in ALPN_TRANSPORTS and not pair_has(pairs, "alpn"):
         pair_set(pairs, "alpn", "http/1.1")
     if scheme == "vless" and not pair_has(pairs, "encryption"):
         pair_set(pairs, "encryption", "none")
     drop_ech_and_mask(pairs)
     pair_set(pairs, "dialMode", DECOY)
-    return True
 
 
 def convert_query_link(line: str) -> str:
@@ -209,26 +202,21 @@ def convert_query_link(line: str) -> str:
         if name == "type":
             transport = value.strip().lower()
             break
-    if transport in SKIP_TRANSPORTS or "://" in transport or len(transport) > 40:
+    if "://" in transport or len(transport) > 40:
         return ""
     pairs = query_pairs(parts.query)
-    decoy = tune_tls_query(pairs, hostname_of(parts), parts.scheme.lower())
+    tune_query(pairs, hostname_of(parts), parts.scheme.lower())
     rebuilt = urllib.parse.urlunsplit(
         (parts.scheme, parts.netloc, parts.path, encode_query(pairs), "")
     )
-    if not decoy:
-        return rebuilt + ("#" + fragment if sep else "")
     return rebuilt + "#" + tag_fragment(fragment if sep else "")
 
 
-def tune_vmess(obj: dict) -> bool:
+def tune_vmess(obj: dict) -> None:
     security = str(obj.get("tls") or "").strip().lower()
     if security == "true":
         obj["tls"] = "tls"
         security = "tls"
-    if security not in TLS_SECURITY:
-        obj.pop("dialMode", None)
-        return False
     transport = str(obj.get("net") or "").strip().lower()
     address = str(obj.get("add") or "").strip()
     sni = str(obj.get("sni") or "").strip()
@@ -241,23 +229,24 @@ def tune_vmess(obj: dict) -> bool:
             elif is_domain(address):
                 obj["sni"] = address
                 sni = address
-    if transport in HOST_TRANSPORTS or (
-        transport == "grpc" and is_cloudflare(address)
-    ):
+    if transport in HOST_TRANSPORTS or transport == "grpc":
         if not is_domain(host):
             if is_domain(sni):
                 obj["host"] = sni
             elif is_domain(address):
                 obj["host"] = address
-    if str(obj.get("fp") or "").strip().lower() in WEAK_FP:
-        obj["fp"] = "chrome"
+    obj["fp"] = "chrome"
     if transport in ALPN_TRANSPORTS and not str(obj.get("alpn") or "").strip():
         obj["alpn"] = "http/1.1"
     for key in list(obj):
         if key.lower().startswith("ech") or key.lower() == "finalmask":
             obj.pop(key, None)
     obj["dialMode"] = DECOY
-    return True
+    name = obj.get("ps")
+    if isinstance(name, str) and "D222" not in name and "Decoy222" not in name:
+        obj["ps"] = (name + " | D222").strip()
+    elif not isinstance(name, str) or not name:
+        obj["ps"] = "D222"
 
 
 def convert_vmess(line: str) -> str:
@@ -269,23 +258,32 @@ def convert_vmess(line: str) -> str:
         return ""
     if not isinstance(obj, dict):
         return ""
-    net = str(obj.get("net") or "").lower()
-    if net in SKIP_TRANSPORTS:
-        return ""
-    decoy = tune_vmess(obj)
-    if decoy:
-        name = obj.get("ps")
-        if isinstance(name, str) and "D222" not in name and "Decoy222" not in name:
-            obj["ps"] = (name + " | D222").strip()
-        elif not isinstance(name, str) or not name:
-            obj["ps"] = "D222"
+    tune_vmess(obj)
     encoded = base64.b64encode(
         json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     ).decode("ascii")
     out = "vmess://" + encoded
-    if not decoy:
-        return out + ("#" + fragment if sep else "")
     return out + "#" + tag_fragment(fragment if sep else "")
+
+
+def convert_other(line: str) -> str:
+    base, sep, fragment = line.partition("#")
+    parts = urllib.parse.urlsplit(base)
+    scheme = parts.scheme.lower()
+    if scheme in {"ss", "ssr"} and "@" not in parts.netloc:
+        return line.strip()
+    pairs = query_pairs(parts.query)
+    address = hostname_of(parts)
+    if scheme in {"hysteria", "hysteria2", "hy2", "tuic"}:
+        if not is_domain(pair_get(pairs, "sni")) and is_domain(address):
+            pair_set(pairs, "sni", address)
+        if not pair_has(pairs, "alpn"):
+            pair_set(pairs, "alpn", "h3")
+    pair_set(pairs, "dialMode", DECOY)
+    rebuilt = urllib.parse.urlunsplit(
+        (parts.scheme, parts.netloc, parts.path, encode_query(pairs), "")
+    )
+    return rebuilt + "#" + tag_fragment(fragment if sep else "")
 
 
 def identity(line: str) -> str:
@@ -306,16 +304,16 @@ def convert_line(line: str) -> str:
     if not stripped or stripped.startswith("#"):
         return ""
     scheme = stripped.split("://", 1)[0].lower()
-    if scheme in DROP_SCHEMES:
-        return ""
     try:
         if scheme in QUERY_SCHEMES:
             return convert_query_link(stripped)
         if scheme == "vmess":
             return convert_vmess(stripped)
+        if scheme in DROP_SCHEMES or scheme in {"socks", "socks5"}:
+            return convert_other(stripped)
     except Exception:
-        return ""
-    return ""
+        return stripped
+    return stripped
 
 
 def header(original: str) -> str:
