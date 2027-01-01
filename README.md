@@ -18,6 +18,12 @@ https://raw.githubusercontent.com/mahdisandughdaran-sys/my-config-updatertttt/ma
 https://raw.githubusercontent.com/mahdisandughdaran-sys/my-config-updatertttt/main/output.b64.txt
 ```
 
+نسخهٔ Decoy222 برای PattNG / PattN. هر ۸ ساعت همراه ساب اصلی تازه می‌شود و `output.txt` را عوض نمی‌کند. `vless` و `trojan` و `vmess` پارامتر `dialMode=Decoy222.auto.chatgpt.com` می‌گیرند. بقیهٔ پروتکل‌ها دست نمی‌خورند:
+
+```
+https://raw.githubusercontent.com/mahdisandughdaran-sys/my-config-updatertttt/main/decoy222.txt
+```
+
 فایل قدیمی `output.txt` دیگر فقط VLESS روی پورت ۴۰۴۴۳ نیست. آن فیلتر هنوز جدا نگه داشته شده است.
 
 ## به تفکیک پروتکل

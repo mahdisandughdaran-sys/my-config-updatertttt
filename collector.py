@@ -755,6 +755,16 @@ def subscription_text(lines: list[str], title: str) -> str:
     return "\n".join(header + lines) + "\n"
 
 
+def write_decoy222() -> None:
+    """Decoy222 copy for PattNG. A failure here must not block output.txt."""
+    try:
+        import decoy222
+
+        write_text(ROOT / "decoy222.txt", decoy222.build(OUTPUT.read_text(encoding="utf-8")))
+    except Exception as exc:
+        print(f"decoy222 skipped: {exc}")
+
+
 def stage_for_actions() -> None:
     """The stored workflow only runs `git add output.txt` and then commits the index.
 
@@ -770,6 +780,7 @@ def stage_for_actions() -> None:
             "--",
             "output.txt",
             "output.b64.txt",
+            "decoy222.txt",
             "protocols",
             "mahsang",
             "report.json",
@@ -883,6 +894,7 @@ def collect() -> int:
     mix = render_lines(published)
     write_text(OUTPUT, subscription_text(mix, "All configs | VLESS VMess Trojan SS Hy2 TUIC WG"))
     write_text(OUTPUT_B64, b64_encode("\n".join(mix) + "\n") + "\n")
+    write_decoy222()
 
     for group, relative in PROTOCOL_FILES.items():
         lines = render_lines(chosen.get(group, []))
@@ -984,6 +996,12 @@ def run_checks() -> int:
 
     dirty = extract_uris("see vless://11111111-1111-1111-1111-111111111111@1.2.3.4:443?encryption=none&type=tcp).")
     assert dirty and "&type=tcp" in dirty[0]
+    import decoy222
+    tagged = decoy222.convert_line(vless)
+    assert "dialMode=Decoy222.auto.chatgpt.com" in tagged and tagged.endswith("#one%20%7C%20D222")
+    assert decoy222.convert_line("ss://abc@1.2.3.4:8388#box") == "ss://abc@1.2.3.4:8388#box"
+    kcp = vless.replace("type=tcp", "type=kcp")
+    assert decoy222.convert_line(kcp) == kcp
     print("checks ok")
     return 0
 
